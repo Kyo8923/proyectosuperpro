@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortadora de vinil DIY — modelo 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#17191f;--panel:#232630;--line:#3b404c;--pink:#e98cac;--muted:#aeb4c0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f4f6;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 20px 10px;display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap}
+h1{font-size:clamp(20px,3vw,28px);margin:0}header p{color:var(--muted);margin:4px 0 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;padding:10px 14px 18px}
+#viewport{height:min(72vh,720px);min-height:420px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#353945,#1b1d24 72%);position:relative}
+#viewport canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:12px;bottom:10px;color:#d5d7de;background:#17191fbb;padding:7px 10px;border-radius:8px;font-size:12px;pointer-events:none}
+aside{display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px}
+h2{font-size:15px;margin:0 0 10px}
+button{background:#343946;color:white;border:1px solid #505766;padding:9px 10px;border-radius:8px;font:inherit;cursor:pointer}
+button.active{background:#a94f70;border-color:#eea2bd}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+input[type=range]{width:100%;accent-color:var(--pink)}
+.value{color:#fff;font-variant-numeric:tabular-nums}
+.note{color:var(--muted);font-size:12px;margin:8px 0 0}
+ul{padding-left:18px;margin:6px 0;color:#d8dbe2}li{margin:5px 0}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+@media(max-width:850px){main{grid-template-columns:1fr}#viewport{height:55vh;min-height:350px}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.panel:first-child{grid-column:1/-1}}
+@media(max-width:520px){aside{display:flex}}
+</style>
+</head>
+<body>
+<header><div><h1>Cortadora de vinil DIY</h1><p>Modelo 3D interactivo · corte transversal y longitudinal</p></div><div class="legend"><span><i class="dot" style="background:#30343d"></i>Base MDF</span><span><i class="dot" style="background:#e98cac"></i>Soportes y carro</span><span><i class="dot" style="background:#b9c5d2"></i>Varillas</span></div></header>
+<main>
+<section id="viewport"><div class="hint">Arrastra para rotar · rueda/pellizco para zoom</div></section>
+<aside>
+<section class="panel"><h2>Modo de corte</h2><div class="modes"><button id="trans" class="active">Transversal</button><button id="long">Longitudinal</button></div><p class="note" id="modeText">El carro recorre el ancho de la máquina para realizar un corte de lado a lado.</p></section>
+<section class="panel"><h2>Posición del carro</h2><label for="pos">Desplazamiento lateral <span class="value" id="posVal">0 cm</span></label><input id="pos" type="range" min="-18" max="18" value="0" step="0.5"><label for="depth">Profundidad visual de cuchilla</label><input id="depth" type="range" min="0" max="1" value=".45" step=".05"><p class="note">La cuchilla se muestra retraída parcialmente; el control es ilustrativo, no una calibración de corte.</p></section>
+<section class="panel"><h2>Dimensiones de referencia</h2><ul><li>Base: 45 × 35 cm</li><li>Área útil estimada: 40 × 30 cm</li><li>Dos guías metálicas paralelas</li><li>Carro con cuchilla reemplazable</li></ul></section>
+<section class="panel"><h2>Cómo se usan los dos modos</h2><ul><li><b>Transversal:</b> desliza el carro a través del ancho.</li><li><b>Longitudinal:</b> fija el carro en una posición lateral y avanza el vinil en profundidad.</li></ul><p class="note">Prototipo conceptual. Añade una guarda de cuchilla, tope de profundidad y una zona de manos alejada del recorrido antes de fabricar.</p></section>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const host=document.querySelector('#viewport');
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#242731');
+const camera=new THREE.PerspectiveCamera(38,1,.1,100); camera.position.set(6.8,6.2,8.8);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,.35,0);
+scene.add(new THREE.HemisphereLight(0xe8efff,0x4a3c40,2.0));
+const key=new THREE.DirectionalLight(0xffffff,3.2); key.position.set(-4,8,5); key.castShadow=true; scene.add(key);
+const fill=new THREE.DirectionalLight(0xffc5d5,1.2); fill.position.set(5,4,-5); scene.add(fill);
+const mat=(color,rough=.65,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const charcoal=mat('#30343d'), edge=mat('#171a20'), pink=mat('#e98cac',.48), steel=mat('#b9c5d2',.25,.82), darkSteel=mat('#515b68',.32,.75), vinyl=mat('#d7d9df',.8), gridMat=new THREE.LineBasicMaterial({color:'#69717e',transparent:true,opacity:.52});
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function cylinderBetween(parent,a,b,r,material){const v=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),20),material);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());m.castShadow=true;parent.add(m);return m}
+const machine=new THREE.Group();scene.add(machine);
+// Base: dimensions in decimetres for a compact readable model
+box(machine,4.5,.22,3.5,charcoal,0,0,0);
+box(machine,4.32,.025,3.32,edge,0,.125,0);
+// cutting mat
+box(machine,4.12,.018,3.12,mat('#3b414b'),0,.145,0);
+for(let x=-2;x<=2.001;x+=.2){const pts=[new THREE.Vector3(x,.16,-1.52),new THREE.Vector3(x,.16,1.52)];const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),gridMat);machine.add(l)}
+for(let z=-1.5;z<=1.501;z+=.2){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-2.05,.16,z),new THREE.Vector3(2.05,.16,z)]),gridMat);machine.add(l)}
+// Side supports with sloped triangular profile extruded
+function support(x){const shape=new THREE.Shape();shape.moveTo(-.55,0);shape.lineTo(.55,0);shape.lineTo(.35,1.05);shape.lineTo(-.35,1.05);shape.close();const g=new THREE.ExtrudeGeometry(shape,{depth:.18,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035});const m=new THREE.Mesh(g,pink);m.rotation.y=Math.PI/2;m.position.set(x,.16,-.09);m.castShadow=true;machine.add(m)}
+support(-2.05);support(2.05);
+// rods run across width
+for(const z of [-.48,-.08])cylinderBetween(machine,new THREE.Vector3(-2.05,.95,z),new THREE.Vector3(2.05,.95,z),.055,steel);
+// rear vinyl roll
+cylinderBetween(machine,new THREE.Vector3(-1.7,.43,-1.95),new THREE.Vector3(1.7,.43,-1.95),.18,vinyl);
+// carriage moves along X on rails
+const carriage=new THREE.Group();machine.add(carriage);
+box(carriage,.55,.46,.58,pink,0,.96,-.28);
+for(const z of [-.48,-.08]){const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.7,24),darkSteel);sleeve.rotation.z=Math.PI/2;sleeve.position.set(0,.96,z+.2);carriage.add(sleeve)}
+box(carriage,.24,.10,.20,mat('#c96f91'),0,.69,-.28);
+const blade=cylinderBetween(carriage,new THREE.Vector3(0,.66,-.28),new THREE.Vector3(0,.38,-.28),.035,steel);
+const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.13,4),edge);tip.position.set(0,.31,-.28);tip.rotation.z=Math.PI;carriage.add(tip);
+// front and side ruler strips
+box(machine,4.05,.035,.10,mat('#9ca4ae'),0,.18,1.62);
+box(machine,.10,.035,2.95,mat('#9ca4ae'),-2.12,.18,0);
+for(let x=-1.9;x<2;x+=.2)box(machine,.012,.012,.07,mat('#f3f3f3'),x,.205,1.62);
+// sheet of vinyl
+const sheet=box(machine,2.5,.025,1.65,mat('#d8799a',.72),.35,.19,.48);sheet.rotation.y=-.03;
+// ground
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat('#20232b'));floor.rotation.x=-Math.PI/2;floor.position.y=-.14;floor.receiveShadow=true;scene.add(floor);
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
+let mode='trans';
+const slider=document.querySelector('#pos'),posVal=document.querySelector('#posVal'),depth=document.querySelector('#depth');
+function update(){const p=Number(slider.value)/10;carriage.position.x=p;posVal.textContent=(p*10).toFixed(1)+' cm';tip.position.y=.31-Number(depth.value)*.12;
+if(mode==='trans'){document.querySelector('#modeText').textContent='El carro recorre el ancho de la máquina para realizar un corte de lado a lado.';controls.target.set(0,.35,0)}
+else{document.querySelector('#modeText').textContent='Alinea el carro en el ancho elegido y avanza el vinil hacia delante para cortar a lo largo.';controls.target.set(0,.35,0)}
+}
+document.querySelector('#trans').onclick=()=>{mode='trans';document.querySelector('#trans').classList.add('active');document.querySelector('#long').classList.remove('active');update()};
+document.querySelector('#long').onclick=()=>{mode='long';document.querySelector('#long').classList.add('active');document.querySelector('#trans').classList.remove('active');update()};
+slider.oninput=update;depth.oninput=update;update();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body></html>
